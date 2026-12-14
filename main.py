@@ -2,8 +2,8 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.request import urlopen
 import xml.etree.ElementTree as ET
-
 import pandas as pd
+from search_funcs import post_one, post_group, get, delete
 
 url = "https://tass.ru/rss/v2.xml"
 file = Path(__file__).with_name("news.csv")
@@ -27,30 +27,32 @@ def get_news():
         except Exception as error:
             print(error)
             continue
+    return rows
 
-    return pd.DataFrame(rows)
 
+if __name__ == "__main__":
+    try:
+        news = pd.read_csv(file)
+    except FileNotFoundError:
+        news = pd.DataFrame()
 
-try:
-    news = pd.read_csv(file)
-except FileNotFoundError:
-    news = pd.DataFrame()
+    while True:
+        print("\n1. Обновить новости\n2. Показать последние 10\n3. Выйти")
+        choice = input("Выбор: ").strip()
 
-while True:
-    print("\n1. Обновить новости\n2. Показать последние 10\n3. Выйти")
-    choice = input("Выбор: ").strip()
-
-    if choice == "1":
-        try:
-            updated = pd.concat([news, get_news()], ignore_index=True)
-            updated = updated.drop_duplicates("Ссылка", keep="last")
-            updated = updated.sort_values(["Дата", "Время"], ascending=False)
-            updated.to_csv(file, index=False, encoding="utf-8-sig")
-            print("Добавлено:", len(updated) - len(news), "Всего:", len(updated))
-            news = updated
-        except Exception as error:
-            print(error)
-    elif choice == "2":
-        print(news.head(10).to_string(index=False) if not news.empty else "Новостей пока нет")
-    elif choice == "3":
-        break
+        if choice == "1":
+            try:
+                result = get_news()
+                post_group(path="news", content=result)
+                updated = pd.concat([news, pd.DataFrame(result)], ignore_index=True)
+                updated = updated.drop_duplicates("Ссылка", keep="last")
+                updated = updated.sort_values(["Дата", "Время"], ascending=False)
+                updated.to_csv(file, index=False, encoding="utf-8-sig")
+                print("Добавлено:", len(updated) - len(news), "Всего:", len(updated))
+                news = updated
+            except Exception as error:
+                print(error)
+        elif choice == "2":
+            print(news.head(10).to_string(index=False) if not news.empty else "Новостей пока нет")
+        elif choice == "3":
+            break
