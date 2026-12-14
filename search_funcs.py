@@ -7,7 +7,7 @@ from pathlib import Path
 ENV_PATH = Path.home() / "elastic/elastic-start-local/.env"
 load_dotenv(ENV_PATH)
 
-def post(login:str = "elastic", password: str = os.getenv("ES_LOCAL_PASSWORD"), *, path:str, content: dict) -> str:
+def post_one(login:str = "elastic", password: str = os.getenv("ES_LOCAL_PASSWORD"), *, path:str, content: dict) -> str:
     r = requests.post(
         f"http://localhost:9200/{path}/_doc",
         json = content,
@@ -17,6 +17,23 @@ def post(login:str = "elastic", password: str = os.getenv("ES_LOCAL_PASSWORD"), 
         )
     r.raise_for_status()
     return r.json()["result"]
+
+def post_group(login:str = "elastic", password: str = os.getenv("ES_LOCAL_PASSWORD"), *, path:str, content: list[dict]) -> tuple:
+    lines = []
+    for doc in content:
+        lines.append(json.dumps({"index": {}}))
+        lines.append(json.dumps(doc, ensure_ascii=False))
+    content = '\n'.join(lines) + '\n'
+    r =requests.post(
+        f"http://localhost:9200/{path}/_bulk",
+        data = content.encode("utf-8"),
+        auth = (login, password),
+        headers = {"Content-Type": "application/x-ndjson"},
+        params = {"refresh": "wait_for"},
+        timeout = 30,
+    )
+    r.raise_for_status()
+    return r.json()["took"], r.json()["errors"], r.json()["items"]
 
 def get(login:str = "elastic", password: str = os.getenv("ES_LOCAL_PASSWORD"), *, path:str, query: dict) -> list[dict]:
     r =requests.post(
@@ -40,7 +57,7 @@ def delete(login:str = "elastic", password: str = os.getenv("ES_LOCAL_PASSWORD")
     return r.json()["result"]
 
 if __name__ == "__main__":
-    print(post(path= "books", content = {'title': "soso", "content": "soso"}))
+    print(post_one(path= "books", content = {'title': "soso", "content": "soso"}))
     print(get(path= "books", query={"match": {"title": "soso"}}))
     ids = [i["_id"] for i in get(path="books", query={"match_all":{}})]
     for i in ids:
