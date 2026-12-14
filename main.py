@@ -2,7 +2,6 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.request import urlopen
 import xml.etree.ElementTree as ET
-import json 
 import pandas as pd
 from search_funcs import post_one, post_group, get, delete
 
