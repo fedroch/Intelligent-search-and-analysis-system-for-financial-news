@@ -4,6 +4,7 @@ from urllib.request import urlopen
 import xml.etree.ElementTree as ET
 import pandas as pd
 from search_funcs import post_one, post_group, get, delete
+from llm_client import summarize_headlines
 
 url = "https://tass.ru/rss/v2.xml"
 file = Path(__file__).with_name("news.csv")
@@ -37,7 +38,8 @@ if __name__ == "__main__":
         news = pd.DataFrame()
 
     while True:
-        print("\n1. Обновить новости\n2. Показать последние 10\n3. Выйти")
+        print("\n1. Обновить новости\n2. Показать последние 10\n3. Выйти"
+              "\n4. Финансовая сводка по последним 10 заголовкам (LLM)")
         choice = input("Выбор: ").strip()
 
         if choice == "1":
@@ -56,3 +58,15 @@ if __name__ == "__main__":
             print(news.head(10).to_string(index=False) if not news.empty else "Новостей пока нет")
         elif choice == "3":
             break
+        elif choice == "4":
+            if news.empty:
+                print("Сначала обновите новости.")
+                continue
+            recent = news.head(10)
+            try:
+                print(summarize_headlines(recent["Заголовок"].tolist()))
+            except RuntimeError as error:
+                print(error)
+                continue
+            for i, (_, row) in enumerate(recent.iterrows(), 1):
+                print(f"[{i}] {row['Заголовок']} — {row['Ссылка']}")

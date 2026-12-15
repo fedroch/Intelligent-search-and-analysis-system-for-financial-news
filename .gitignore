@@ -1,0 +1,6 @@
+.local/
+.venv/
+__pycache__/
+*.gguf
+.env
+news.csv
